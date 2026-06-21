@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+{% block title %}Detection Result — RansomGuard{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ─── THEME VARIABLES based on severity ─── */
+  {% if 'Critical' in attack_name %}
+  :root {
+    --sev-bg:      #fff1f2;
+    --sev-border:  #fecaca;
+    --sev-color:   #dc2626;
+    --sev-dark:    #991b1b;
+    --sev-light:   #fef2f2;
+    --sev-banner:  linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #b91c1c 100%);
+    --sev-label:   CRITICAL THREAT DETECTED;
+    --sev-icon:    🚨;
+  }
+  {% elif 'High' in attack_name %}
+  :root {
+    --sev-bg:      #fff7ed;
+    --sev-border:  #fed7aa;
+    --sev-color:   #ea580c;
+    --sev-dark:    #9a3412;
+    --sev-light:   #fff7ed;
+    --sev-banner:  linear-gradient(135deg, #431407 0%, #7c2d12 50%, #9a3412 100%);
+  }
+  {% elif 'Low' in attack_name %}
+  :root {
+    --sev-bg:      #f0fdf4;
+    --sev-border:  #bbf7d0;
+    --sev-color:   #16a34a;
+    --sev-dark:    #14532d;
+    --sev-light:   #f0fdf4;
+    --sev-banner:  linear-gradient(135deg, #14532d 0%, #166534 50%, #15803d 100%);
+  }
+  {% else %}
+  :root {
+    --sev-bg:      #eff6ff;
+    --sev-border:  #bfdbfe;
+    --sev-color:   #2563eb;
+    --sev-dark:    #1e3a8a;
+    --sev-light:   #eff6ff;
+    --sev-banner:  linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 50%, #2563eb 100%);
+  }
+  {% endif %}
+
+  .result-page {
+    padding: 0 0 60px;
+    min-height: calc(100vh - 64px);
+    position: relative; z-index: 1;
+  }
+
+  /* ─── HERO BANNER ─── */
+  .result-banner {
+    background: var(--sev-banner);
+    padding: 48px 0;
+    position: relative; overflow: hidden;
+  }
+
+  /* Animated warning stripes for critical */
+  {% if 'Critical' in attack_name %}
+  .result-banner::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent, transparent 30px,
+      rgba(255,255,255,0.025) 30px, rgba(255,255,255,0.025) 60px
+    );
+    animation: stripeMove 8s linear infinite;
+  }
+  @keyframes stripeMove { to { background-position: 100px 0; } }
+  {% endif %}
+
+  .result-banner::after {
+    content: '';
+    position: absolute; top: -60px; right: -60px;
+    width: 300px; height: 300px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.06), transparent 65%);
+  }
+
+  .banner-inner {
+    max-width: 900px; margin: 0 auto; padding: 0 28px;
+    display: flex; align-items: center; gap: 28px;
+    position: relative; z-index: 1;
+  }
+
+  .banner-icon-wrap {
+    flex-shrink: 0;
+    width: 80px; height: 80px;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,255,255,0.25);
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px;
+    {% if 'Critical' in attack_name %}
+    animation: dangerPulse 1.8s ease-in-out infinite;
+    {% endif %}
+  }
+
+  @keyframes dangerPulse {
+    0%,100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,0.2); }
+    50%      { transform: scale(1.04); box-shadow: 0 0 0 12px rgba(255,255,255,0); }
+  }
+
+  .banner-text {}
+  .banner-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px; padding: 3px 12px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 1px;
+    color: rgba(255,255,255,0.9); text-transform: uppercase; margin-bottom: 10px;
+  }
+  .banner-tag-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #fff;
+    {% if 'Critical' in attack_name %} animation: blink 1s ease-in-out infinite; {% endif %}
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  .banner-title {
+    font-family: var(--font-head); font-size: clamp(24px, 4vw, 38px);
+    font-weight: 800; color: #fff; line-height: 1.2; margin-bottom: 6px;
+  }
+  .banner-sub { font-size: 14px; color: rgba(255,255,255,0.75); }
+  .banner-code {
+    margin-left: auto; flex-shrink: 0;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px; padding: 12px 20px; text-align: center;
+  }
+  .banner-code .code-val {
+    font-family: var(--font-mono); font-size: 26px; font-weight: 700;
+    color: #fff; display: block;
+  }
+  .banner-code .code-label { font-size: 10.5px; color: rgba(255,255,255,0.6); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* ─── MAIN CONTENT ─── */
+  .result-body {
+    max-width: 900px; margin: 0 auto; padding: 32px 28px 0;
+  }
+
+  /* Risk level bar */
+  .risk-card {
+    background: #fff; border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 20px 24px;
+    margin-bottom: 20px; box-shadow: var(--shadow-sm);
+  }
+  .risk-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  }
+  .risk-title { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+  .risk-badge {
+    padding: 4px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 700;
+    background: var(--sev-bg); color: var(--sev-color);
+    border: 1px solid var(--sev-border);
+  }
+  .risk-track {
+    height: 8px; background: var(--gray-100); border-radius: 4px; overflow: hidden;
+  }
+  .risk-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, #22c55e, #eab308, #f97316, #ef4444);
+    background-size: 300% 100%; background-position: var(--risk-pos, 80%) 0;
+    width: var(--risk-pct, 75%);
+    animation: fillSlide 1s 0.2s ease both;
+  }
+  @keyframes fillSlide { from{width:0} to{width:var(--risk-pct,75%)} }
+
+  /* Info grid */
+  .info-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 16px; margin-bottom: 20px;
+  }
+  @media(max-width:580px){ .info-grid{ grid-template-columns:1fr; } }
+
+  .info-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    box-shadow: var(--shadow-sm); transition: box-shadow 0.2s;
+  }
+  .info-card:hover { box-shadow: var(--shadow-md); }
+  .info-card-top {
+    display: flex; align-items: center; gap: 9px; margin-bottom: 12px;
+    padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .info-card-ico {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 17px;
+    background: var(--ic-bg, #fff7ed);
+  }
+  .info-card-title { font-family: var(--font-head); font-size: 14px; font-weight: 700; color: var(--text-dark); }
+  .info-card-body  { font-size: 13.5px; color: var(--text-body); line-height: 1.7; }
+
+  /* Warning box for critical */
+  {% if 'Critical' in attack_name %}
+  .critical-warning {
+    background: #fef2f2; border: 1.5px solid #fca5a5;
+    border-radius: var(--radius); padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .critical-warning-icon { font-size: 22px; flex-shrink: 0; }
+  .critical-warning-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; color: #dc2626; margin-bottom: 4px; }
+  .critical-warning-body  { font-size: 13px; color: #7f1d1d; line-height: 1.6; }
+  {% endif %}
+
+  /* ─── Safe/Clean result ─── */
+  {% if 'Adware' in attack_name %}
+  .safe-banner-extra {
+    background: #f0fdf4; border: 1.5px solid #86efac;
+    border-radius: var(--radius); padding: 16px 20px;
+    display: flex; gap: 12px; align-items: center; margin-bottom: 20px;
+  }
+  .safe-check { font-size: 28px; }
+  .safe-msg-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; color: #166534; margin-bottom: 3px; }
+  .safe-msg-body  { font-size: 13px; color: #14532d; }
+  {% endif %}
+
+  /* Terminal log */
+  .log-card {
+    background: var(--navy); border-radius: var(--radius);
+    overflow: hidden; margin-bottom: 20px; box-shadow: var(--shadow-md);
+  }
+  .log-titlebar {
+    background: rgba(255,255,255,0.05); padding: 10px 16px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .log-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .log-name { font-size: 12px; color: rgba(255,255,255,0.4); flex: 1; text-align: center; font-family: var(--font-mono); }
+  .log-body { padding: 16px; font-family: var(--font-mono); font-size: 12.5px; line-height: 2; }
+  .log-line { color: rgba(255,255,255,0.5); }
+  .log-line .k { color: #60a5fa; }
+  .log-line .v { color: #34d399; }
+  .log-line .e { color: #f87171; }
+
+  /* Action buttons */
+  .actions-row {
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="result-page">
+
+  <!-- ── BANNER ── -->
+  <div class="result-banner">
+    <div class="banner-inner au">
+      <div class="banner-icon-wrap">
+        {% if 'Ransomware' in attack_name %}🔒
+        {% elif 'Keylogger' in attack_name %}⌨️
+        {% elif 'Rootkit' in attack_name %}👁️
+        {% elif 'Botnet' in attack_name %}🕸️
+        {% else %}📢{% endif %}
+      </div>
+      <div class="banner-text">
+        <div class="banner-tag">
+          <div class="banner-tag-dot"></div>
+          {% if 'Critical' in attack_name %}⚠ Critical Threat Detected
+          {% elif 'High' in attack_name %}⬆ High Risk Threat Detected
+          {% else %}ℹ Low Risk — Potential PUA{% endif %}
+        </div>
+        <div class="banner-title">{{ attack_name.split('(')[0].strip() }}</div>
+        <div class="banner-sub">Classification complete · Malware family identified</div>
+      </div>
+      <div class="banner-code">
+        <span class="code-val">{{ family_code }}</span>
+        <span class="code-label">Family Code</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BODY ── -->
+  <div class="result-body">
+
+    {% if 'Critical' in attack_name %}
+    <div class="critical-warning au">
+      <div class="critical-warning-icon">🚨</div>
+      <div>
+        <div class="critical-warning-title">Critical Risk — Immediate Action Required</div>
+        <div class="critical-warning-body">This application exhibits behavior patterns consistent with a critical malware family. Do not install or execute this application on any device. Quarantine and report immediately.</div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if 'Adware' in attack_name %}
+    <div class="safe-banner-extra au">
+      <div class="safe-check">✅</div>
+      <div>
+        <div class="safe-msg-title">No Ransomware Detected</div>
+        <div class="safe-msg-body">The app does not match ransomware patterns. Low-risk adware behavior detected — review privacy permissions before use.</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Risk bar -->
+    <div class="risk-card au d1">
+      <div class="risk-header">
+        <span class="risk-title">Overall Threat Level</span>
+        <span class="risk-badge">
+          {% if 'Critical' in attack_name %}CRITICAL
+          {% elif 'High' in attack_name %}HIGH RISK
+          {% else %}LOW RISK{% endif %}
+        </span>
+      </div>
+      <div class="risk-track">
+        <div class="risk-fill" style="
+          --risk-pct:{% if 'Critical' in attack_name %}92%{% elif 'High' in attack_name %}70%{% else %}25%{% endif %};
+          --risk-pos:{% if 'Critical' in attack_name %}95%{% elif 'High' in attack_name %}70%{% else %}10%{% endif %}
+        "></div>
+      </div>
+    </div>
+
+    <!-- Description + Prevention -->
+    <div class="info-grid au d2">
+      <div class="info-card">
+        <div class="info-card-top">
+          <div class="info-card-ico" style="--ic-bg:#fff7ed">⚠️</div>
+          <div class="info-card-title">What This Malware Does</div>
+        </div>
+        <div class="info-card-body">{{ description }}</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-top">
+          <div class="info-card-ico" style="--ic-bg:#f0fdf4">🛡️</div>
+          <div class="info-card-title">Prevention &amp; Mitigation</div>
+        </div>
+        <div class="info-card-body">{{ prevention }}</div>
+      </div>
+    </div>
+
+    <!-- Terminal log -->
+    <div class="log-card au d3">
+      <div class="log-titlebar">
+        <div class="log-dot" style="background:#ff5f57"></div>
+        <div class="log-dot" style="background:#febc2e"></div>
+        <div class="log-dot" style="background:#28c840"></div>
+        <div class="log-name">ransomguard — detection.log</div>
+      </div>
+      <div class="log-body">
+        <div class="log-line"><span class="k">[INFO ]</span>  Model: XGBoost Classifier (500 estimators, max_depth=8)</div>
+        <div class="log-line"><span class="k">[INFO ]</span>  Feature vector received: {{ features|length if features else 30 }} dimensions</div>
+        <div class="log-line"><span class="k">[INFO ]</span>  StandardScaler normalization applied</div>
+        <div class="log-line"><span class="k">[INFO ]</span>  Inference complete — softmax probabilities computed</div>
+        <div class="log-line"><span class="k">[RESULT]</span> Predicted class: <span class="v">{{ family_code }}</span></div>
+        <div class="log-line"><span class="k">[RESULT]</span> Malware family: <span class="{% if 'Critical' in attack_name or 'High' in attack_name %}e{% else %}v{% endif %}">{{ attack_name.split('(')[0].strip() }}</span></div>
+        <div class="log-line"><span class="k">[DONE ]</span>  Analysis complete ✓</div>
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="actions-row au d4">
+      <a href="{{ url_for('index') }}" class="btn btn-primary">▶ Analyze Another</a>
+      <a href="{{ url_for('home') }}" class="btn btn-outline">← Dashboard</a>
+      <a href="{{ url_for('logout') }}" class="btn btn-outline">Sign Out</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

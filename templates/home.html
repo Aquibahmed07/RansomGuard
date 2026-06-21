@@ -1,0 +1,462 @@
+{% extends "base.html" %}
+{% block title %}RansomGuard — Android Ransomware Detection{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ─── HERO ─── */
+  .hero {
+    background: linear-gradient(135deg, var(--navy) 0%, #162d50 60%, #0e2340 100%);
+    padding: 88px 0 72px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    right: -80px; bottom: -80px;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(29,111,243,0.12) 0%, transparent 65%);
+    pointer-events: none;
+  }
+  /* Subtle animated circles */
+  .hero-bg-circle {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.05);
+    pointer-events: none;
+    animation: spinSlow var(--dur,40s) linear infinite;
+  }
+  @keyframes spinSlow { to{ transform: rotate(360deg); } }
+
+  .hero-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0 28px;
+    position: relative; z-index: 1;
+  }
+  @media(max-width:780px){ .hero-inner{ grid-template-columns:1fr; } .hero-visual{ display:none; } }
+
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(29,111,243,0.2); border: 1px solid rgba(29,111,243,0.4);
+    border-radius: 20px; padding: 5px 13px;
+    font-size: 12px; font-weight: 600; color: #93c5fd;
+    letter-spacing: 0.5px; margin-bottom: 20px;
+  }
+  .hero-tag-dot { width: 6px; height: 6px; border-radius: 50%; background: #60a5fa; }
+
+  .hero h1 {
+    font-family: var(--font-head);
+    font-size: clamp(32px, 4vw, 52px);
+    font-weight: 800; line-height: 1.15;
+    color: #fff; margin-bottom: 16px;
+    letter-spacing: -0.5px;
+  }
+  .hero h1 span { color: #fc8181; }
+
+  .hero-sub {
+    font-size: 16px; color: #a8c0d8;
+    line-height: 1.75; max-width: 480px;
+    margin-bottom: 32px;
+  }
+
+  .hero-cta {
+    display: flex; gap: 12px; flex-wrap: wrap;
+  }
+
+  /* Visual / illustration side */
+  .hero-visual {
+    display: flex; align-items: center; justify-content: center;
+  }
+  .shield-graphic {
+    width: 280px; height: 280px;
+    position: relative;
+    animation: floatShield 4s ease-in-out infinite;
+  }
+  @keyframes floatShield {
+    0%,100%{ transform: translateY(0); }
+    50%{ transform: translateY(-12px); }
+  }
+
+  /* ─── STATS BAR ─── */
+  .stats-bar {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 0;
+    box-shadow: var(--shadow-sm);
+  }
+  .stats-bar-inner {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    max-width: 1140px; margin: 0 auto;
+    padding: 0 28px;
+  }
+  .stat-item {
+    padding: 28px 24px;
+    border-right: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-item:hover { background: var(--off-white); }
+  .stat-num {
+    font-family: var(--font-head);
+    font-size: 34px; font-weight: 800;
+    color: var(--navy); line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-num span { color: var(--blue); }
+  .stat-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+
+  /* ─── FEATURES ─── */
+  .section { padding: 72px 0; }
+  .section-header { text-align: center; margin-bottom: 48px; }
+  .section-eyebrow {
+    display: inline-block;
+    font-size: 12px; font-weight: 600; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--blue);
+    margin-bottom: 10px;
+  }
+  .section-title {
+    font-family: var(--font-head);
+    font-size: clamp(24px, 3vw, 34px); font-weight: 700;
+    color: var(--text-dark); line-height: 1.3;
+  }
+  .section-sub { font-size: 15px; color: var(--text-muted); margin-top: 8px; }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+  }
+  .feat-card {
+    background: #fff; border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 28px; transition: all 0.25s;
+    position: relative; overflow: hidden;
+  }
+  .feat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--card-top, linear-gradient(90deg, var(--blue), var(--teal)));
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+  .feat-card:hover::before { transform: scaleX(1); }
+  .feat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-3px); }
+  .feat-icon {
+    width: 46px; height: 46px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 16px;
+    background: var(--i-bg, #eff6ff);
+  }
+  .feat-title {
+    font-family: var(--font-head); font-size: 16px; font-weight: 700;
+    color: var(--text-dark); margin-bottom: 8px;
+  }
+  .feat-desc { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+
+  /* ─── HOW IT WORKS ─── */
+  .steps-bg { background: var(--navy); }
+  .steps-bg .section-title { color: #fff; }
+  .steps-bg .section-eyebrow { color: #93c5fd; }
+  .steps-bg .section-sub { color: var(--gray-300); }
+
+  .steps-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0;
+    position: relative;
+  }
+  .steps-row::before {
+    content: '';
+    position: absolute;
+    top: 28px; left: 10%; right: 10%; height: 1px;
+    background: rgba(255,255,255,0.1);
+  }
+  .step {
+    text-align: center; padding: 24px 20px; position: relative;
+  }
+  .step-num {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-head); font-size: 20px; font-weight: 800;
+    color: #fff; margin: 0 auto 16px;
+    box-shadow: 0 4px 16px rgba(29,111,243,0.4);
+    position: relative; z-index: 1;
+  }
+  .step-title {
+    font-family: var(--font-head); font-size: 15px; font-weight: 700;
+    color: #fff; margin-bottom: 8px;
+  }
+  .step-desc { font-size: 13px; color: var(--gray-300); line-height: 1.6; }
+
+  /* ─── THREAT TYPES ─── */
+  .threats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .threat-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    display: flex; flex-direction: column; gap: 10px;
+    transition: all 0.2s;
+  }
+  .threat-card:hover { border-color: var(--t-color); box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+  .threat-top { display: flex; align-items: center; gap: 10px; }
+  .threat-icon {
+    width: 38px; height: 38px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; background: var(--t-bg);
+    flex-shrink: 0;
+  }
+  .threat-name {
+    font-family: var(--font-head); font-size: 15px; font-weight: 700;
+    color: var(--text-dark);
+  }
+  .threat-risk {
+    display: inline-block;
+    font-size: 11px; font-weight: 600; padding: 2px 9px;
+    border-radius: 20px; background: var(--t-badge-bg); color: var(--t-color);
+    align-self: flex-start;
+  }
+  .threat-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+
+  /* ─── CTA SECTION ─── */
+  .cta-section {
+    background: linear-gradient(135deg, #1d4ed8, #0ea5a0);
+    padding: 72px 0; text-align: center;
+  }
+  .cta-section h2 {
+    font-family: var(--font-head); font-size: 32px; font-weight: 800;
+    color: #fff; margin-bottom: 12px;
+  }
+  .cta-section p { color: rgba(255,255,255,0.8); font-size: 16px; margin-bottom: 28px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-circle" style="width:400px;height:400px;top:50%;left:55%;transform:translate(-50%,-50%);--dur:60s"></div>
+  <div class="hero-bg-circle" style="width:280px;height:280px;top:50%;left:55%;transform:translate(-50%,-50%);--dur:40s"></div>
+  <div class="hero-inner">
+    <div class="au">
+      <div class="hero-tag"><div class="hero-tag-dot"></div> ML-Powered Android Security Research</div>
+      <h1>Detect <span>Ransomware</span><br>Before It Strikes</h1>
+      <p class="hero-sub">
+        RansomGuard uses a trained XGBoost classifier on static Android app features — permissions and API calls — to identify ransomware and other malware families with over 90% accuracy.
+      </p>
+      <div class="hero-cta">
+        {% if session.get('username') %}
+          <a href="{{ url_for('index') }}" class="btn btn-primary" style="font-size:15px;padding:12px 26px">
+            ▶ Start Analysis
+          </a>
+        {% else %}
+          <a href="{{ url_for('register') }}" class="btn btn-primary" style="font-size:15px;padding:12px 26px">
+            Get Started Free
+          </a>
+          <a href="{{ url_for('login') }}" class="btn btn-white" style="font-size:15px;padding:12px 26px">
+            Sign In
+          </a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="hero-visual au d2">
+      <div class="shield-graphic">
+        <svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Outer ring -->
+          <circle cx="140" cy="140" r="130" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+          <circle cx="140" cy="140" r="110" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="6 4"/>
+          <!-- Shield -->
+          <path d="M140 40 L218 74 V142 C218 188 182 220 140 232 C98 220 62 188 62 142 V74 Z"
+                fill="rgba(29,111,243,0.2)" stroke="rgba(29,111,243,0.6)" stroke-width="2"/>
+          <path d="M140 58 L204 88 V142 C204 180 173 208 140 218 C107 208 76 180 76 142 V88 Z"
+                fill="rgba(14,165,160,0.12)" stroke="rgba(14,165,160,0.4)" stroke-width="1.5"/>
+          <!-- Lock -->
+          <rect x="116" y="130" width="48" height="36" rx="6" fill="white" opacity="0.9"/>
+          <path d="M125 130 V120 C125 105 155 105 155 120 V130"
+                stroke="white" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.9"/>
+          <circle cx="140" cy="148" r="7" fill="#1d6ff3"/>
+          <rect x="138" y="148" width="4" height="9" rx="2" fill="white"/>
+          <!-- Checkmark ring -->
+          <circle cx="192" cy="96" r="20" fill="#22c55e" opacity="0.9"/>
+          <path d="M183 96 L189 102 L201 90" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Warning dot -->
+          <circle cx="88" cy="96" r="16" fill="rgba(252,129,129,0.2)" stroke="#f87171" stroke-width="1.5"/>
+          <text x="88" y="101" text-anchor="middle" fill="#f87171" font-size="16" font-family="sans-serif">!</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stats-bar-inner">
+    <div class="stat-item au">
+      <div class="stat-num">90<span>%</span></div>
+      <div class="stat-label">Classification Accuracy</div>
+    </div>
+    <div class="stat-item au d1">
+      <div class="stat-num">5</div>
+      <div class="stat-label">Malware Families Detected</div>
+    </div>
+    <div class="stat-item au d2">
+      <div class="stat-num">30</div>
+      <div class="stat-label">Android Permission Features</div>
+    </div>
+    <div class="stat-item au d3">
+      <div class="stat-num">1,342</div>
+      <div class="stat-label">APK Samples in Training Data</div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section">
+  <div class="container">
+    <div class="section-header au">
+      <div class="section-eyebrow">Why RansomGuard</div>
+      <div class="section-title">Built for Security Research</div>
+      <div class="section-sub">Academic-grade detection pipeline from APK to result</div>
+    </div>
+    <div class="features-grid">
+      <div class="feat-card au">
+        <div class="feat-icon" style="--i-bg:#eff6ff">🔬</div>
+        <div class="feat-title">Static Analysis</div>
+        <div class="feat-desc">Analyzes Android permissions and API calls without executing the binary — safe, fast, and repeatable.</div>
+      </div>
+      <div class="feat-card au d1">
+        <div class="feat-icon" style="--i-bg:#f0fdf4">⚡</div>
+        <div class="feat-title">Instant Results</div>
+        <div class="feat-desc">XGBoost inference runs in milliseconds. Get threat classification and risk assessment in real time.</div>
+      </div>
+      <div class="feat-card au d2">
+        <div class="feat-icon" style="--i-bg:#fefce8">🧠</div>
+        <div class="feat-title">Multi-Class AI Model</div>
+        <div class="feat-desc">Trained on 1,342 real APKs across 5 threat categories using gradient-boosted ensemble learning.</div>
+      </div>
+      <div class="feat-card au d3">
+        <div class="feat-icon" style="--i-bg:#fff7ed">📊</div>
+        <div class="feat-title">Actionable Intelligence</div>
+        <div class="feat-desc">Every result includes a threat description, risk level, and specific mitigation recommendations.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section steps-bg">
+  <div class="container">
+    <div class="section-header au">
+      <div class="section-eyebrow">Methodology</div>
+      <div class="section-title">How Detection Works</div>
+      <div class="section-sub">Four-step pipeline from raw features to threat classification</div>
+    </div>
+    <div class="steps-row">
+      <div class="step au">
+        <div class="step-num">1</div>
+        <div class="step-title">Feature Extraction</div>
+        <div class="step-desc">30 Android permission & API call features extracted from the app's manifest and bytecode.</div>
+      </div>
+      <div class="step au d1">
+        <div class="step-num">2</div>
+        <div class="step-title">Preprocessing</div>
+        <div class="step-desc">Binary feature vectors are normalized with StandardScaler before inference.</div>
+      </div>
+      <div class="step au d2">
+        <div class="step-num">3</div>
+        <div class="step-title">AI Classification</div>
+        <div class="step-desc">XGBoost model with 500 trees predicts the malware family label.</div>
+      </div>
+      <div class="step au d3">
+        <div class="step-num">4</div>
+        <div class="step-title">Threat Report</div>
+        <div class="step-desc">Risk level, attack description, and prevention steps are returned to the analyst.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- THREAT FAMILIES -->
+<section class="section">
+  <div class="container">
+    <div class="section-header au">
+      <div class="section-eyebrow">Detection Coverage</div>
+      <div class="section-title">Detectable Threat Families</div>
+    </div>
+    <div class="threats-grid">
+      <div class="threat-card au" style="--t-color:#dc2626;--t-bg:#fef2f2">
+        <div class="threat-top">
+          <div class="threat-icon">🔒</div>
+          <div class="threat-name">Ransomware</div>
+        </div>
+        <div class="threat-risk" style="background:#fef2f2">Critical Risk</div>
+        <div class="threat-desc">Encrypts device data, demands payment for recovery keys.</div>
+      </div>
+      <div class="threat-card au d1" style="--t-color:#ea580c;--t-bg:#fff7ed">
+        <div class="threat-top">
+          <div class="threat-icon">⌨️</div>
+          <div class="threat-name">Keylogger</div>
+        </div>
+        <div class="threat-risk" style="background:#fff7ed">High Risk</div>
+        <div class="threat-desc">Records keystrokes and SMS to exfiltrate credentials.</div>
+      </div>
+      <div class="threat-card au d2" style="--t-color:#7c3aed;--t-bg:#f5f3ff">
+        <div class="threat-top">
+          <div class="threat-icon">👁️</div>
+          <div class="threat-name">Rootkit</div>
+        </div>
+        <div class="threat-risk" style="background:#f5f3ff">Critical Risk</div>
+        <div class="threat-desc">Hides processes and bypasses system security controls.</div>
+      </div>
+      <div class="threat-card au d3" style="--t-color:#0369a1;--t-bg:#eff6ff">
+        <div class="threat-top">
+          <div class="threat-icon">🕸️</div>
+          <div class="threat-name">Botnet</div>
+        </div>
+        <div class="threat-risk" style="background:#eff6ff">High Risk</div>
+        <div class="threat-desc">Turns device into a node in a remote-controlled attack network.</div>
+      </div>
+      <div class="threat-card au d4" style="--t-color:#047857;--t-bg:#f0fdf4">
+        <div class="threat-top">
+          <div class="threat-icon">📢</div>
+          <div class="threat-name">Adware</div>
+        </div>
+        <div class="threat-risk" style="background:#f0fdf4">Low Risk</div>
+        <div class="threat-desc">Displays unwanted ads and may collect privacy data.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+{% if not session.get('username') %}
+<section class="cta-section">
+  <div class="container au">
+    <h2>Ready to Analyze Threats?</h2>
+    <p>Create a free account and start classifying Android malware in seconds.</p>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <a href="{{ url_for('register') }}" class="btn btn-white" style="padding:13px 30px;font-size:15px">Create Account</a>
+      <a href="{{ url_for('login') }}" class="btn" style="padding:13px 30px;font-size:15px;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3)">Sign In</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- FOOTER -->
+<footer style="background:var(--navy);padding:28px 0;text-align:center">
+  <p style="color:var(--gray-300);font-size:13px">
+    © 2024 RansomGuard · Android Ransomware Detection System · Built with XGBoost & Flask
+  </p>
+</footer>
+
+{% endblock %}

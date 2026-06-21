@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Create Account — RansomGuard{% endblock %}
+
+{% block extra_head %}
+<style>
+  .auth-wrap {
+    min-height: calc(100vh - 64px);
+    display: grid; grid-template-columns: 1fr 1fr;
+    position: relative; z-index: 1;
+  }
+  @media(max-width:720px){ .auth-wrap{ grid-template-columns:1fr; } .auth-panel{ display:none; } }
+
+  .auth-panel {
+    background: linear-gradient(145deg, #0f2545 0%, #0a3d2e 100%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 60px 48px;
+    position: relative; overflow: hidden;
+  }
+  .auth-panel::before {
+    content: '';
+    position: absolute; top: -80px; left: -80px;
+    width: 380px; height: 380px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(14,165,160,0.15), transparent 65%);
+  }
+  .panel-inner { position: relative; z-index: 1; text-align: center; }
+
+  .panel-icon-wrap {
+    width: 90px; height: 90px; margin: 0 auto 24px;
+    background: rgba(255,255,255,0.08); border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 44px;
+    animation: iconBob 3.5s ease-in-out infinite;
+  }
+  @keyframes iconBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+  .panel-title { font-family: var(--font-head); font-size: 24px; font-weight: 800; color: #fff; margin-bottom: 10px; }
+  .panel-sub { font-size: 13.5px; color: #a8c8b8; line-height: 1.7; max-width: 290px; margin: 0 auto 28px; }
+
+  .step-list { list-style: none; text-align: left; display: flex; flex-direction: column; gap: 14px; }
+  .step-list li {
+    display: flex; align-items: flex-start; gap: 12px;
+    font-size: 13px; color: #c0d8cc;
+  }
+  .step-num-badge {
+    width: 24px; height: 24px; flex-shrink: 0;
+    background: var(--teal); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+  }
+
+  /* Form side */
+  .auth-form-area {
+    display: flex; align-items: center; justify-content: center;
+    padding: 60px 40px; background: var(--off-white);
+  }
+  .auth-form-box { width: 100%; max-width: 400px; }
+
+  .form-top-logo {
+    display: flex; align-items: center; gap: 9px;
+    text-decoration: none; margin-bottom: 32px;
+  }
+  .form-top-logo svg { width: 32px; height: 32px; }
+  .form-top-logo span { font-family: var(--font-head); font-size: 18px; font-weight: 800; color: var(--navy); }
+  .form-top-logo span em { color: #ef4444; font-style: normal; }
+
+  h2.form-title { font-family: var(--font-head); font-size: 26px; font-weight: 800; color: var(--text-dark); margin-bottom: 6px; }
+  .form-hint { font-size: 14px; color: var(--text-muted); margin-bottom: 28px; }
+
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--gray-700); margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 11px 14px;
+    background: #fff; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 14px; font-family: var(--font-body);
+    color: var(--text-dark); outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(29,111,243,0.1); }
+  .field input::placeholder { color: var(--gray-300); }
+
+  /* Password strength */
+  .strength-wrap { margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+  .strength-bars { display: flex; gap: 3px; flex: 1; }
+  .strength-bar { flex: 1; height: 3px; border-radius: 3px; background: var(--gray-100); transition: background 0.3s; }
+  .strength-label { font-size: 11px; font-weight: 600; color: var(--text-muted); min-width: 40px; }
+
+  .submit-btn {
+    width: 100%; padding: 13px;
+    background: var(--blue); color: #fff;
+    border: none; border-radius: 8px;
+    font-family: var(--font-head); font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    box-shadow: 0 3px 10px rgba(29,111,243,0.3); margin-top: 8px;
+  }
+  .submit-btn:hover { background: #1660d6; transform: translateY(-1px); box-shadow: 0 5px 16px rgba(29,111,243,0.35); }
+
+  .form-footer { text-align: center; margin-top: 20px; font-size: 13.5px; color: var(--text-muted); }
+  .form-footer a { color: var(--blue); text-decoration: none; font-weight: 600; }
+  .form-footer a:hover { text-decoration: underline; }
+
+  .terms-note { margin-top: 16px; font-size: 11.5px; color: var(--text-muted); text-align: center; line-height: 1.6; }
+  .match-msg { font-size: 11.5px; margin-top: 5px; font-weight: 500; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+
+  <!-- Left panel -->
+  <div class="auth-panel">
+    <div class="panel-inner au">
+      <div class="panel-icon-wrap">🛡️</div>
+      <div class="panel-title">Create Your Account</div>
+      <p class="panel-sub">Join RansomGuard to access the ransomware detection engine and start protecting Android ecosystems.</p>
+      <ul class="step-list">
+        <li><div class="step-num-badge">1</div>Register with a username and password</li>
+        <li><div class="step-num-badge">2</div>Sign in to the analysis dashboard</li>
+        <li><div class="step-num-badge">3</div>Input app permission features</li>
+        <li><div class="step-num-badge">4</div>Receive instant threat classification</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Form side -->
+  <div class="auth-form-area">
+    <div class="auth-form-box au">
+      <a href="{{ url_for('home') }}" class="form-top-logo">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 2.5 L31 8.5 V19.5 C31 26.8 25.2 32.5 18 34.5 C10.8 32.5 5 26.8 5 19.5 V8.5 Z" fill="url(#lg3)"/>
+          <rect x="13.5" y="17.5" width="9" height="7" rx="1.5" fill="white"/>
+          <path d="M15 17.5 V15 C15 12.8 21 12.8 21 15 V17.5" stroke="white" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <circle cx="18" cy="21" r="1.3" fill="#f87171"/>
+          <defs><linearGradient id="lg3" x1="5" y1="2.5" x2="31" y2="34.5" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#0ea5a0"/></linearGradient></defs>
+        </svg>
+        <span>Ransom<em>Guard</em></span>
+      </a>
+
+      <h2 class="form-title">Create account</h2>
+      <p class="form-hint">Set up your operator access to the detection platform.</p>
+
+      <form method="POST" action="{{ url_for('register') }}">
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" placeholder="Choose a username" required autocomplete="username">
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="Create a strong password" required oninput="checkStrength(this.value)">
+          <div class="strength-wrap">
+            <div class="strength-bars">
+              <div class="strength-bar" id="sb1"></div>
+              <div class="strength-bar" id="sb2"></div>
+              <div class="strength-bar" id="sb3"></div>
+              <div class="strength-bar" id="sb4"></div>
+            </div>
+            <div class="strength-label" id="slabel"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="confirm_password">Confirm Password</label>
+          <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" required oninput="checkMatch()">
+          <div class="match-msg" id="matchMsg"></div>
+        </div>
+
+        <button type="submit" class="submit-btn">Create Account →</button>
+      </form>
+
+      <div class="form-footer">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></div>
+      <p class="terms-note">For authorized security research and academic use only.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  function checkStrength(val) {
+    let score = 0;
+    if (val.length >= 6) score++;
+    if (val.length >= 10) score++;
+    if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val) || /[0-9]/.test(val)) score++;
+    const colors = ['#ef4444','#f97316','#eab308','#22c55e'];
+    const labels = ['Weak','Fair','Good','Strong'];
+    const bars   = [document.getElementById('sb1'),document.getElementById('sb2'),document.getElementById('sb3'),document.getElementById('sb4')];
+    const lbl = document.getElementById('slabel');
+    bars.forEach((b,i) => b.style.background = i < score ? colors[score-1] : '');
+    lbl.textContent = val.length ? labels[score-1] || '' : '';
+    lbl.style.color = score > 0 ? colors[score-1] : '';
+  }
+
+  function checkMatch() {
+    const pw  = document.getElementById('password').value;
+    const cpw = document.getElementById('confirm_password').value;
+    const msg = document.getElementById('matchMsg');
+    if (!cpw) { msg.textContent = ''; return; }
+    if (pw === cpw) { msg.textContent = '✓ Passwords match'; msg.style.color = '#16a34a'; }
+    else            { msg.textContent = '✕ Passwords do not match'; msg.style.color = '#dc2626'; }
+  }
+</script>
+{% endblock %}
